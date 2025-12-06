@@ -46,6 +46,8 @@ class TabBarPageVCFactory {
             vc = HistoryViewController()
         case .weeklyWatch:
             vc = WeeklyWatchViewController()
+        case .anime1:
+            vc = Anime1ViewController()
         }
 
         switch page {

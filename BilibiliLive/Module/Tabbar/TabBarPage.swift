@@ -21,6 +21,7 @@ enum TabBarPage: String, CaseIterable, Codable {
     case history
     case weeklyWatch
     case tvRecommend
+    case anime1
 
     var title: String {
         switch self {
@@ -52,6 +53,8 @@ enum TabBarPage: String, CaseIterable, Codable {
             return "历史记录"
         case .weeklyWatch:
             return "每周必看"
+        case .anime1:
+            return "Anime1"
         }
     }
 
