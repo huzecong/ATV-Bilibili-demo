@@ -29,6 +29,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        markForeground(true)
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        markForeground(true)
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        markForeground(false)
+    }
+
+    /// Tells the re-sign service (resignd) whether the app is on screen, so it doesn't reinstall it then.
+    /// A file rather than UserDefaults, which is flushed to disk too lazily to be read from outside.
+    private func markForeground(_ isForeground: Bool) {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let marker = caches.appendingPathComponent("resignd-foreground")
+        try? Data((isForeground ? "1" : "0").utf8).write(to: marker, options: .atomic)
+    }
+
     func showLogin() {
         replaceRootViewController(with: LoginViewController.create(), animated: false)
     }
