@@ -149,6 +149,18 @@ class FeedCollectionViewController: UIViewController {
         }
     }
 
+    /// Call when done with a `loadMore` request without `appendData`, so that scrolling can request again.
+    func resetLoading() {
+        isLoading = false
+    }
+
+    /// Redraws cells whose data reads from outside state, without moving focus.
+    func reconfigureItems() {
+        var snapshot = dataSource.snapshot()
+        snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeCollectionViewLayout())

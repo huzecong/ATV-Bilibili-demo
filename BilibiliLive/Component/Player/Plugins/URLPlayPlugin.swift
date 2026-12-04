@@ -10,6 +10,8 @@ import Foundation
 
 class URLPlayPlugin: NSObject {
     var onPlayFail: (() -> Void)?
+    /// Set before `play` to serve custom-scheme URLs.
+    var resourceLoaderDelegate: AVAssetResourceLoaderDelegate?
 
     private weak var playerVC: AVPlayerViewController?
     private let referer: String
@@ -28,6 +30,7 @@ class URLPlayPlugin: NSObject {
             "Referer": referer,
         ]
         let asset = AVURLAsset(url: URL(string: urlString)!, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        asset.resourceLoader.setDelegate(resourceLoaderDelegate, queue: .main)
         let playerItem = AVPlayerItem(asset: asset)
         let player = AVPlayer(playerItem: playerItem)
         player.automaticallyWaitsToMinimizeStalling = !isLive
