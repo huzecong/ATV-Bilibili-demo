@@ -21,6 +21,8 @@ struct AnimeShow: DisplayData {
     var ids: [Int]
     /// The earliest year any of them is listed under.
     var firstYear: Int
+    /// The month its season began in that year, where it can be told.
+    var startMonth: Int?
 
     /// The line under the title shows watch progress.
     var ownerName: String {
@@ -30,9 +32,12 @@ struct AnimeShow: DisplayData {
         return record.unwatchedCount > 0 ? "\(progress) · 更新到第\(record.latest)集" : "\(progress) · 已看到最新"
     }
 
+    /// When the show started goes on the poster, with a badge for unwatched episodes.
     var overlay: DisplayOverlay? {
-        guard let count = AnimeHistory.record(key: key)?.unwatchedCount, count > 0 else { return nil }
-        return DisplayOverlay(leftItems: [], badge: .init(text: "\(count)集未看"))
+        let start = startMonth.map { "\(firstYear)年\($0)月" } ?? "\(firstYear)年"
+        let unwatched = AnimeHistory.record(key: key)?.unwatchedCount ?? 0
+        return DisplayOverlay(leftItems: [.init(icon: nil, text: start)],
+                              badge: unwatched > 0 ? .init(text: "\(unwatched)集未看") : nil)
     }
 
     // The card stays the same item when another entry for the show turns up.
@@ -62,18 +67,43 @@ struct AnimeCatalog: Codable {
         for catalog in catalogs {
             for entry in catalog.entries {
                 let title = key(title: entry.title)
+                let month = startMonth(poster: entry.pic, year: catalog.year)
                 // The same title years apart is more likely a remake than another copy.
                 if let index = latestWithTitle[title], shows[index].firstYear - catalog.year <= 1 {
                     shows[index].ids.append(entry.id)
-                    shows[index].firstYear = catalog.year
+                    if catalog.year < shows[index].firstYear {
+                        shows[index].firstYear = catalog.year
+                        shows[index].startMonth = month
+                    } else if let month {
+                        shows[index].startMonth = min(month, shows[index].startMonth ?? month)
+                    }
                 } else {
                     let key = latestWithTitle[title] == nil ? title : "\(title)@\(catalog.year)"
                     latestWithTitle[title] = shows.count
-                    shows.append(AnimeShow(key: key, title: entry.title, pic: entry.pic, ids: [entry.id], firstYear: catalog.year))
+                    shows.append(AnimeShow(key: key, title: entry.title, pic: entry.pic, ids: [entry.id], firstYear: catalog.year, startMonth: month))
                 }
             }
         }
         return shows
+    }
+
+    /// The site gives only a year, but posters sit in folders named by upload date, like "20261006-1",
+    /// and most are uploaded as their season (January, April, July or October) begins.
+    /// Posters of 2022 and before were bulk-imported later, so this says nothing about those years.
+    static func startMonth(poster: URL?, year: Int) -> Int? {
+        guard year >= 2023,
+              let folder = poster?.deletingLastPathComponent().lastPathComponent,
+              let date = Int(folder.prefix { $0 != "-" }), date > 20_000_000
+        else { return nil }
+        // The second month of a quarter counts toward it, and the third toward the next.
+        var uploadYear = date / 10000
+        var season = date / 100 % 100 / 3 * 3 + 1
+        if season > 12 {
+            uploadYear += 1
+            season = 1
+        }
+        // A poster from another year was added too early or late to tell anything.
+        return uploadYear == year ? season : nil
     }
 
     /// Entries for the same show differ in punctuation and spacing, so titles are compared without those.
